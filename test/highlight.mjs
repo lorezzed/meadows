@@ -8,7 +8,7 @@
 // can run it directly (type stripping, node >= 22.18), like simulate.ts.
 // Run with:   node test/highlight.mjs
 import * as M from '../output/Main/index.js';
-import { nameSpans, lineSpans } from '../ui/highlight.ts';
+import { nameSpans, lineSpans, errorLine } from '../ui/highlight.ts';
 import { exampleList } from '../ui/example.ts';
 
 let failures = 0;
@@ -144,20 +144,43 @@ for (const { label, content } of exampleList) {
   if (JSON.stringify(cut) !== JSON.stringify(wantCut)) fail('line spans', JSON.stringify(cut));
 }
 
-// The numbers are the compiler's own: an error's `line L` is the L-th line
-// here, with comment lines and blank lines counted like any other. Plant an
-// unclosed bracket as a line of its own at the top, the middle, and the end
-// of every example — after all its notes — and the error names that line.
+// The numbers are the compiler's own: the line an error names (errorLine,
+// the number the editor reddens) is the L-th line here, with comment lines
+// and blank lines counted like any other. Plant an unclosed bracket as a
+// line of its own at the top, the middle, and the end of every example —
+// after all its notes — and the error names that line.
 for (const { label, content } of exampleList) {
   const src = content.split('\n');
   for (const at of [0, Math.floor(src.length / 2), src.length]) {
     const bad = [...src.slice(0, at), '[oops', ...src.slice(at)].join('\n');
     const out = JSON.parse(M.go(bad));
-    const m = typeof out === 'string' ? /line (\d+), column \d+/.exec(out) : null;
-    if (!m) { fail(`${label}, a bad line ${at + 1}`, `no positioned error: ${JSON.stringify(out).slice(0, 80)}`); continue; }
-    const line = lineSpans(bad)[Number(m[1]) - 1];
-    if (Number(m[1]) !== at + 1 || !line || line.map(s => s.text).join('') !== '[oops')
-      fail(`${label}, a bad line ${at + 1}`, `the error names line ${m[1]}`);
+    const named = typeof out === 'string' ? errorLine(out) : null;
+    if (named == null) { fail(`${label}, a bad line ${at + 1}`, `no positioned error: ${JSON.stringify(out).slice(0, 80)}`); continue; }
+    const line = lineSpans(bad)[named - 1];
+    if (named !== at + 1 || !line || line.map(s => s.text).join('') !== '[oops')
+      fail(`${label}, a bad line ${at + 1}`, `the error names line ${named}`);
+  }
+}
+
+// errorLine reads the opening position of a lex or parse error, and finds
+// none in a model error (a formula cycle names no one line), in a message
+// that merely quotes a position, or in anything else.
+{
+  const cases = [
+    [M.go('a\n// c\n\n[b'), 4],
+    [M.go('a -> b //ok\nc ->\n// note\n'), 2],
+    [M.go('\n\n['), 3],
+    [M.go('a ~ b'), 1],
+    [M.go('a: (b)\nb: (a)'), null],
+    ['"Parsing error: line 12, column 3: Expected a closing \']\' (see line 4, column 5: here)"', 12],
+    ['"Model error: formula cycle through \'line 2, column 3: x\'"', null],
+    ['"line 3, column 1: a bare position"', null],
+    ['""', null],
+  ];
+  for (const [json, want] of cases) {
+    const message = JSON.parse(json);
+    const got = typeof message === 'string' ? errorLine(message) : 'compiled';
+    if (got !== want) fail('errorLine', `${JSON.stringify(message).slice(0, 70)}: ${got}, want ${want}`);
   }
 }
 

@@ -280,8 +280,8 @@ Lex and parse errors are positioned — `Tokenization error: line 1, column 3: �
 formula reading a faucet outside a shift) come back as `Model error: …`. In
 the playground a failing model flags the editor red and shows the message; the
 last good diagram stays on screen while you fix it. The editor numbers its
-lines, so the line an error names is the one wearing that number (comment and
-blank lines count).
+lines (comment and blank lines count), and the number of the line an error
+names turns red until the error is fixed.
 
 ## How models run
 
@@ -472,7 +472,8 @@ settles onto the equilibrium.
   the same hue that node wears in the diagram and the chart, so a line in the
   chart, a box in the diagram, and a word in the source visually connect.
   Comments show in grey, names in them uncolored. Every line wears its
-  number in the left margin: the line a compile error points to.
+  number in the left margin, and while the model doesn't compile, the
+  number of the line its error names is red.
 - The **format** button reprints the model in the canonical style (one
   statement per line, spacing normalized, comments kept — see
   `src/Formatter.purs`). It is token-preserving, so node identities and

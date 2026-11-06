@@ -3,9 +3,10 @@
 // run with its normalized NAME so the editor can color every mention of a
 // node alike, and flagging each comment so it can gray it — then the same
 // spans line by line (lineSpans), which is what the backdrop renders: a
-// block per source line, so each can wear its number. Pure and
-// dependency-free (no imports at all), mirroring simulate.ts, so node can
-// run it headlessly (test/highlight.mjs).
+// block per source line, so each can wear its number, and a compile
+// error's line (errorLine) its number in red. Pure and dependency-free (no
+// imports at all), mirroring simulate.ts, so node can run it headlessly
+// (test/highlight.mjs).
 //
 // This mirrors Lexer.purs only as far as coloring needs:
 // - a word is letter (letter | digit | _)* — Unicode classes, like the
@@ -157,4 +158,13 @@ export function lineSpans(input: string): Span[][] {
     });
   }
   return lines;
+}
+
+// The line a compile error names, counted as lineSpans counts — or null.
+// Lex and parse errors open with their position (`Parsing error: line 4,
+// column 12: Expected …`); a model error (a formula cycle) names no one
+// line. Only the opening position counts, never one quoted further on.
+export function errorLine(message: string): number | null {
+  const m = /^\w+ error: line (\d+), column \d+:/.exec(message);
+  return m ? Number(m[1]) : null;
 }

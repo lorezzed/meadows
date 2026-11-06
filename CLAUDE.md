@@ -70,9 +70,9 @@ end-to-end JSON seam byte-exactly, and `test/simulate.mjs` / `test/highlight.mjs
 `test/format.mjs` / `test/layout.mjs` / `test/playback.mjs` check the frontend
 simulator (with the chart's gate and the hint its empty frame shows), the
 editor's highlight tokenizer (and its line numbering, held to the
-compiler's), the formatter (reference style,
-graph preservation, idempotence — plus each example's model-then-notes
-shape), the diagram layout, and the animate toggle's
+compiler's, and the error line it reads off a message), the formatter
+(reference style, graph preservation, idempotence — plus each example's
+model-then-notes shape), the diagram layout, and the animate toggle's
 playback (trace, shared scales, loop activity, pulse routes, water-line
 breaks, and the toggle's state machine — the setting and the reduced-motion
 hold) against the real compiled backend, and `test/loops.mjs` checks the
@@ -430,7 +430,13 @@ playback bullet below). Almost everything lives in **`app.ts`**:
   `renderHighlight` sets `--line-digits` on `.editor` to the longest
   number's length (two at least, three from line 100). The numbers are the
   compiler's: every line counts, comments and blanks too, so an error's
-  `line L` is the block wearing L (pinned by `test/highlight.mjs`). A
+  `line L` is the block wearing L (pinned by `test/highlight.mjs`) — and
+  while the model doesn't compile, that block is `.line.error`, its number
+  in `--error` red, bold: the input handler reads L off the message with
+  highlight.ts's `errorLine` (lex and parse errors open with their
+  position; a `Model error:` names no line, so nothing is marked) and
+  hands it to `renderHighlight(text, faultLine)`, so the mark comes and
+  goes with the error on every path. A
   click in the gutter is a click on the textarea's padding: the caret
   goes to that line. **`ui/highlight.ts`** (pure, dependency-free,
   headlessly tested like simulate.ts) scans the source into spans, mirroring

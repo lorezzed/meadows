@@ -11,7 +11,7 @@ import {
   pressAnimate, pulseAt, waterSpans, type AnimateState, type LoopPlan, type Playback,
 } from "./playback";
 import { createChart, STOCK_PALETTE } from "./chart";
-import { lineSpans, nameSpans } from "./highlight";
+import { errorLine, lineSpans, nameSpans } from "./highlight";
 import { loopInstances, type LoopInstance } from "./loops";
 import { canonical, clampHorizon, clampZoom, decode, DEFAULTS, encode, type PageState } from "./permalink";
 import {
@@ -468,6 +468,14 @@ const css = `
     right: 100%;
     margin-right: 12px;
     color: var(--faint);
+  }
+  /* While the model doesn't compile, the line its error names wears its
+     number in the error red, bold: the message's line L, found at a
+     glance. (Bold digits keep the mono advance, and the number is
+     right-aligned besides.) */
+  .highlight .line.error::before {
+    color: var(--error);
+    font-weight: 600;
   }
   /* A comment (// to the end of the line) recedes: the faint gray the
      placeholder and the header's subtitle use, never a node's accent. */
@@ -1025,6 +1033,9 @@ const textInput = editorWrap
       return;
     }
     const input = e.target.value;
+    // The line this input's compile error names, if it has one: the
+    // backdrop reddens its number.
+    let faultLine: number | null = null;
     try {
       const output = interpreter.go(input);
       const result = JSON.parse(output) as unknown;
@@ -1034,6 +1045,7 @@ const textInput = editorWrap
         // with the message, and keep the last good graph on screen.
         editor.classed('error', true);
         pre.style('display', null).text(result);
+        faultLine = errorLine(result);
         return;
       }
       editor.classed('error', false);
@@ -1053,10 +1065,11 @@ const textInput = editorWrap
       console.error("An unknown error occurred:", error);
     } finally {
       // Every path re-inks the backdrop — on a compile error too, where the
-      // last good compile's colors still mark the recognized names. On
-      // success this runs AFTER update() refreshed nameColor, so a
-      // just-typed name colors on its own keystroke.
-      renderHighlight(input);
+      // last good compile's colors still mark the recognized names and the
+      // error's line number turns red. On success this runs AFTER update()
+      // refreshed nameColor, so a just-typed name colors on its own
+      // keystroke.
+      renderHighlight(input, faultLine);
       updateActiveExamples(input);
       // Every path saves into the URL, too: each change to the text arrives
       // here (typing natively, every programmatic edit through setSource),
@@ -1101,15 +1114,16 @@ tools.append('button')
 
 // Rebuild the editor's color backdrop: the same text the textarea holds, a
 // block per source line (each wearing its line number — see the
-// stylesheet), with every recognized node name in its accent (weight 600 so
+// stylesheet, and `faultLine`, the line a compile error names, wearing it
+// in red), with every recognized node name in its accent (weight 600 so
 // pale accents still carry; the mono face keeps the same advance width when
 // bold, so the glyphs stay exactly under the textarea's) and every comment
 // gray. Wholesale rebuild per keystroke — models are tiny.
-function renderHighlight(text: string): void {
+function renderHighlight(text: string, faultLine: number | null = null): void {
   highlight.selectAll('.line').remove();
   const lines = lineSpans(text);
-  for (const spans of lines) {
-    const line = highlight.append('div').attr('class', 'line');
+  for (const [i, spans] of lines.entries()) {
+    const line = highlight.append('div').attr('class', 'line').classed('error', i + 1 === faultLine);
     for (const s of spans) {
       const span = line.append('span').text(s.text).classed('comment', s.comment === true);
       const c = s.name != null ? nameColor.get(s.name) : undefined;
