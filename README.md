@@ -2,10 +2,24 @@
 
 **[Try it in your browser →](https://lorezzed.github.io/meadows/)**
 
-A tiny text language for **stock-and-flow diagrams** — the system-dynamics notation
-of Donella Meadows' *Thinking in Systems* — with an interactive playground that
-draws the model as a live force-directed diagram and simulates its behavior over
-time.
+**Stock-and-flow diagrams** — the system-dynamics notation of Donella Meadows'
+*Thinking in Systems* — are slow to draw by hand, and a drawing can't show how
+the system behaves. Meadows is a tiny text language for them, with an
+interactive playground that draws the model as you type and simulates its
+behavior over time.
+
+- **A model is a few lines of text**, and its diagram lays itself out in the
+  book's notation: stocks, flows, clouds, information arrows, loop labels.
+- **Give it numbers and it runs**: levels, rates, schedules, formulas, and
+  delays, with every stock charted over time.
+- **The run plays on the diagram**: tanks fill, pipes bubble at their flow's
+  rate, and each feedback loop pulses.
+- **You can draw instead of typing**: a palette places nodes, links, and loops
+  with the mouse, and writes each one into the source.
+- **The address bar is the save file**: the link holds the model, the view,
+  and every node you pinned — nothing to install, no account.
+- **The book's figures are built in**, among more than sixty examples that
+  explain themselves in comments.
 
 You type a model:
 
